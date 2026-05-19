@@ -1,0 +1,6 @@
+{
+  "name": "AtendePro - Sono Show Móveis",
+  "description": "Sistema de inteligência comercial (CRM/BI) para gestão de orçamentos e conversão estratégica de vendas para a rede Sono Show.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

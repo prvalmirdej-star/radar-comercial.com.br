@@ -1,0 +1,70 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "App user profile information",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["sales", "manager", "supervisor"] },
+        "storeId": { "type": "string" },
+        "storeName": { "type": "string" },
+        "lastAccess": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "role"]
+    },
+    "Quote": {
+      "title": "Quote",
+      "description": "Sales quote or budget for a client",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clientId": { "type": "string" },
+        "clientName": { "type": "string" },
+        "clientPhone": { "type": "string" },
+        "product": { "type": "string" },
+        "category": { "type": "string" },
+        "value": { "type": "number" },
+        "validityDate": { "type": "string", "format": "date" },
+        "followUpDate": { "type": "string", "format": "date" },
+        "status": { "type": "string", "enum": ["open", "closed", "lost"] },
+        "salespersonId": { "type": "string" },
+        "salespersonName": { "type": "string" },
+        "storeId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "clientName", "clientPhone", "product", "value", "status", "salespersonId", "createdAt"]
+    },
+    "Store": {
+      "title": "Store",
+      "description": "Store or Team information",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "managerId": { "type": "string" },
+        "managerName": { "type": "string" },
+        "joinCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "managerId", "joinCode"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "quotes/{quoteId}": {
+      "schema": "Quote",
+      "description": "Sales quotes"
+    },
+    "stores/{storeId}": {
+      "schema": "Store",
+      "description": "Store information and membership"
+    }
+  }
+}

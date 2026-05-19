@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(roles) {
+      return isSignedIn() && getUserData().role in roles;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validations ---
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'role'])
+        && data.id == request.auth.uid
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 255
+        && data.role in ['sales', 'manager', 'supervisor']
+        && (data.keys().size() <= 15); // Increased to allow storeId, storeName, lastAccess, updatedAt, etc.
+    }
+
+    function isValidQuote(data) {
+      return data.keys().hasAll(['id', 'clientName', 'clientPhone', 'product', 'value', 'status', 'salespersonId', 'createdAt'])
+        && data.keys().size() <= 25
+        && data.id is string && data.id.size() <= 128
+        && data.clientName is string && data.clientName.size() <= 100
+        && data.clientPhone is string && data.clientPhone.size() <= 20
+        && data.product is string && data.product.size() <= 200
+        && data.value is number && data.value >= 0
+        && data.status in ['open', 'closed', 'lost'];
+    }
+
+    function isValidStore(data) {
+      return data.keys().hasAll(['id', 'name', 'managerId', 'joinCode'])
+        && data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() > 0
+        && data.managerId is string
+        && data.joinCode is string;
+    }
+
+    // --- Match Groups ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && (isOwner(userId) || hasRole(['manager', 'supervisor']));
+      allow list: if hasRole(['manager', 'supervisor']); // Allow managers to see their team
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming())
+        && incoming().role == existing().role // Prevent self-role change
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'storeId', 'storeName', 'lastAccess', 'updatedAt']);
+    }
+
+    match /stores/{storeId} {
+      allow get, list: if isSignedIn();
+      allow create: if hasRole(['manager', 'supervisor']) && incoming().managerId == request.auth.uid && isValidStore(incoming());
+      allow update: if (isOwner(existing().managerId) || hasRole(['supervisor'])) && isValidStore(incoming());
+      allow delete: if (isOwner(existing().managerId) || hasRole(['supervisor']));
+    }
+
+    match /quotes/{quoteId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+    }
+  }
+}
