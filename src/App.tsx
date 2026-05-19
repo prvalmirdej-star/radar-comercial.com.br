@@ -190,22 +190,13 @@ const DashboardView = ({
                  </div>
                </div>
 
-               <div className="bg-amber-500/10 border border-amber-500/20 p-4 rounded-2xl text-left">
-                 <p className="text-amber-500 text-[10px] font-black uppercase mb-2 flex items-center gap-2">
-                   <AlertCircle size={12} /> Você está no projeto correto?
+               <div className="bg-slate-950/30 p-6 rounded-2xl border border-white/5 text-left backdrop-blur-sm">
+                 <p className="text-secondary text-[10px] font-black uppercase mb-1 tracking-widest flex items-center gap-2">
+                   <Zap size={12} className="animate-pulse" /> Sincronização em Tempo Real
                  </p>
-                 <p className="text-slate-300 text-[10px] leading-relaxed">
-                   No console Firebase, o seu projeto <span className="text-white font-bold select-all underline decoration-secondary text-xs">gen-lang-client-0055987968</span> é o que contém estes dados.
+                 <p className="text-slate-400 text-xs leading-relaxed font-medium">
+                   O sistema está conectado e monitorando novos orçamentos. Cadastre um novo cliente para começar a gerar métricas.
                  </p>
-                 <div className="mt-4 p-3 bg-slate-950 rounded-xl border border-white/5 space-y-2">
-                   <div>
-                     <p className="text-[8px] text-slate-500 font-bold uppercase">ID do Banco (Firestore):</p>
-                     <p className="text-secondary text-[10px] font-mono break-all">ai-studio-ba98290f-a172-470e-8f87-dad1bba106c9</p>
-                   </div>
-                   <div className="pt-2 border-t border-white/5">
-                      <p className="text-[9px] text-slate-400 font-bold">Dica: Se você criou "Vendas Universal", pode ser um projeto diferente do que o app está usando agora.</p>
-                   </div>
-                 </div>
                </div>
             </div>
           </div>
@@ -725,7 +716,23 @@ export default function App() {
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const joinCode = urlParams.get('join');
-    if (joinCode && currentUser && !currentUser.storeId) {
+    if (joinCode && currentUser) {
+      // If user already in SOME store
+      if (currentUser.storeId) {
+        // If it's a DIFFERENT store, inform them they need to leave the current one first
+        // But if it's the SAME store, just clean the URL
+        firebaseService.getStoreByJoinCode(joinCode).then(targetStore => {
+          if (targetStore && targetStore.id === currentUser.storeId) {
+             window.history.replaceState({}, document.title, window.location.pathname);
+          } else if (targetStore) {
+             setJoinError(`Você já está vinculado à unidade "${currentUser.storeName}". Para entrar em "${targetStore.name}", você deve sair da atual primeiro nas configurações.`);
+             // Auto-remove error after 5s
+             setTimeout(() => setJoinError(null), 8000);
+          }
+        }).catch(console.error);
+        return;
+      }
+
       const performJoin = async () => {
         try {
           setIsJoining(true);
@@ -733,8 +740,11 @@ export default function App() {
           setCurrentUser({ ...currentUser, storeId: store.id, storeName: store.name });
           // Clean URL without refresh
           window.history.replaceState({}, document.title, window.location.pathname);
+          // Feedback
+          alert(`Bem-vindo à equipe: ${store.name}!`);
         } catch (e: any) {
           setJoinError(e.message);
+          setTimeout(() => setJoinError(null), 6000);
         } finally {
           setIsJoining(false);
         }
@@ -1561,6 +1571,22 @@ Estarei te aguardando! ✨🤝
                        </div>
                     </div>
                  </ExpandableSection>
+
+                 <ExpandableSection title="Gestão de Acesso">
+                    <div className="p-4 flex flex-col gap-4">
+                       <p className="text-xs text-slate-500 font-medium leading-relaxed italic">
+                          Deseja alternar para outra conta Google ou encerrar sua sessão atual neste dispositivo?
+                       </p>
+                       <button 
+                          onClick={handleLogout}
+                          className="w-full py-4 bg-slate-800/50 hover:bg-slate-800 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest transition-all flex items-center justify-center gap-2 border border-white/5 group"
+                       >
+                          <LogOut size={16} className="text-secondary group-hover:scale-110 transition-transform" />
+                          Sair da Conta / Trocar de Usuário
+                       </button>
+                    </div>
+                 </ExpandableSection>
+
                  <ExpandableSection title="Preferências do Sistema">
                     <div className="p-4 flex flex-col gap-4">
                        {currentUser.role === UserRole.MANAGER && (
